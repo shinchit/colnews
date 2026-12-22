@@ -1,4 +1,5 @@
 import os
+from email.utils import parseaddr
 
 import aws_cdk as cdk
 import aws_cdk.aws_events as events
@@ -61,7 +62,12 @@ class ColnewsStack(cdk.Stack):
         news_fn.add_to_role_policy(
             iam.PolicyStatement(
                 actions=["ses:SendEmail", "ses:SendRawEmail"],
-                resources=["*"],
+                # サンドボックスでは宛先の ID も認可の対象になるため、ID は限定せず差出人で絞る
+                resources=[
+                    self.format_arn(service="ses", resource="identity", resource_name="*"),
+                    self.format_arn(service="ses", resource="configuration-set", resource_name="*"),
+                ],
+                conditions={"StringEquals": {"ses:FromAddress": parseaddr(ses_from)[1]}},
             )
         )
 

@@ -158,6 +158,7 @@ colnews/
 ├── src/
 │   ├── handler.py           # Lambda handler (orchestrator)
 │   ├── summarizer.py        # Claude API call
+│   ├── sanitizer.py         # Allowlist sanitizer for LLM-generated HTML
 │   ├── mailer.py            # SES email sender
 │   ├── fetchers/
 │   │   ├── __init__.py      # Article dataclass

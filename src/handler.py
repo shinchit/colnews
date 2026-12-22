@@ -6,6 +6,7 @@ from datetime import date
 import boto3
 
 import mailer
+import sanitizer
 import summarizer
 from fetchers import hackernews, hatena, keyword_news, qiita, reddit, x_twitter, youtube, zenn
 
@@ -119,6 +120,7 @@ def main(event, context):
         return
 
     digest = summarizer.summarize(all_articles, model, anthropic_key)
+    digest = sanitizer.sanitize_digest(digest, [a.url for a in all_articles])
 
     today = date.today().strftime("%Y年%m月%d日")
     mailer.send_email(

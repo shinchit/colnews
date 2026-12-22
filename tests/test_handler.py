@@ -92,3 +92,33 @@ def test_main_continues_when_fetcher_fails(monkeypatch):
         main({}, {})
 
     mock_send.assert_called_once()
+
+
+def test_main_sanitizes_llm_output(monkeypatch):
+    for k, v in ENV.items():
+        monkeypatch.setenv(k, v)
+
+    digest = (
+        '<h2>見出し</h2><img src="https://evil.example/x.png">'
+        '<a href="https://evil.example/login">偽のリンク</a>'
+        '<a href="https://example.com">Test Title</a>'
+    )
+    with (
+        patch("handler._get_secret", return_value="fake-key"),
+        patch("handler.qiita.fetch", return_value=DUMMY_ARTICLES),
+        patch("handler.zenn.fetch", return_value=[]),
+        patch("handler.hatena.fetch", return_value=[]),
+        patch("handler.hackernews.fetch", return_value=[]),
+        patch("handler.reddit.fetch", return_value=[]),
+        patch("handler.youtube.fetch", return_value=[]),
+        patch("handler.x_twitter.fetch", return_value=[]),
+        patch("handler.keyword_news.fetch", return_value=[]),
+        patch("handler.summarizer.summarize", return_value=digest),
+        patch("handler.mailer.send_email") as mock_send,
+    ):
+        main({}, {})
+
+    body = mock_send.call_args.kwargs["body_html"]
+    assert "evil.example" not in body
+    assert "偽のリンク" in body
+    assert 'href="https://example.com"' in body
